@@ -214,6 +214,32 @@ q2_table = pd.DataFrame(rows)
 q2_table
 ```
 
+<!--
+NOTE FOR WRITERS (not rendered in the PDF) – Q2 table
+
+Definition: a "professional landlord" is a host with 2+ entire-home listings
+(Cox & Slee, 2016). We also test other thresholds and all room types.
+
+Columns:
+- scope: which listings are counted (entire homes only, or all room types)
+- threshold: minimum listings a host must have to count as professional
+- landlords: number of hosts at or above the threshold
+- pct_hosts: those hosts as a % of all hosts in that scope
+- listings: total listings they hold
+- pct_listings: those listings as a % of all listings in that scope
+
+Key findings:
+- Main definition (2+ entire homes): 4,036 hosts (15.4%) hold 23,385
+  entire homes (51.4%).
+- The headcount is very sensitive to the threshold (4,036 at 2+ vs 522 at 10+),
+  but concentration holds: even at 10+, 2% of hosts hold a quarter of entire homes.
+- Counting all room types nearly doubles the headcount at 2+ but barely matters
+  at 10+, so the extra hosts are mostly people letting rooms in their own home.
+
+Limitations: one host_id is not one person (multiple accounts → undercount;
+management companies → overcount).
+-->
+
 :::
  
 ### 3. How many properties would be affected by the opposition's proposal?
