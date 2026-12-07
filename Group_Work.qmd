@@ -182,6 +182,38 @@ Draft answer due Week 7.
 
 Draft answer due Week 8.
 
+```{python}
+#| label: q2-professional-landlords
+#| echo: false
+
+# Q2: How many professional landlords are there?
+# Definition: a host with 2+ entire-home listings.
+# Sensitivity test: thresholds 2/3/5/10, entire homes vs all room types.
+
+import pandas as pd
+
+url = 'https://orca.casa.ucl.ac.uk/~jreades/data/20260917-London-listings.parquet'
+listings = pd.read_parquet(url)
+entire = listings[listings["room_type"] == "Entire home/apt"]
+
+rows = []
+for scope, data in [("Entire homes", entire), ("All types", listings)]:
+    counts = data.groupby("host_id").size()  # listings per host
+    for t in [2, 3, 5, 10]:
+        pro = counts[counts >= t]
+        rows.append({
+            "scope": scope,
+            "threshold": t,
+            "landlords": len(pro),
+            "pct_hosts": round(len(pro) / len(counts) * 100, 1),
+            "listings": pro.sum(),
+            "pct_listings": round(pro.sum() / len(data) * 100, 1),
+        })
+
+q2_table = pd.DataFrame(rows)
+q2_table
+```
+
 :::
  
 ### 3. How many properties would be affected by the opposition's proposal?
