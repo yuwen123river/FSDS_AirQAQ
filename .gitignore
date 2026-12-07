@@ -221,3 +221,10 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+Group_Work.html
+Group_Work.tex
+Group_Work.log
+Group_Work.pdf
+Group_Work_files/
+*.parquet
+20260917-*
