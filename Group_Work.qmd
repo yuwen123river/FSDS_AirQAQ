@@ -235,7 +235,51 @@ body = ["| " + " | ".join(str(v) for v in row) + " |"
         for row in pretty.itertuples(index=False)]
 Markdown("\n".join([header, divider] + body))
 ```
+```{python}
+#| label: fig-q2-concentration
+#| fig-cap: "Concentration of entire-home listings among hosts. Hosts are ranked from largest to smallest; the dashed line shows an equal share. Source: Inside Airbnb (17 September 2026)."
+#| echo: false
 
+# Q2 figure: how concentrated are entire-home listings among hosts?
+# Uses `entire` (entire-home listings) from the Q2 table chunk above.
+import numpy as np
+import matplotlib.pyplot as plt
+
+# Entire homes per host, sorted from largest to smallest host
+counts = (entire.groupby("host_id").size()
+          .sort_values(ascending=False).to_numpy())
+x = np.arange(1, len(counts) + 1) / len(counts) * 100   # cumulative % of hosts
+y = counts.cumsum() / counts.sum() * 100                 # cumulative % of entire homes
+
+fig, ax = plt.subplots(figsize=(6, 4.5))
+
+# Reference line: what we would see if every host held the same number of homes
+ax.plot([0, 100], [0, 100], color="#9a9a9a", linewidth=1, linestyle="--")
+ax.text(60, 52, "Equal share", color="#777777", fontsize=9)
+
+# Concentration curve (the further it bows to the top-left, the more concentrated)
+ax.plot(x, y, color="#2a6fbb", linewidth=2)
+
+# Mark our main definition: professional landlords = hosts with 2+ entire homes
+n_pro = (counts >= 2).sum()
+px, py = x[n_pro - 1], y[n_pro - 1]
+ax.plot(px, py, "o", color="#2a6fbb", markersize=8,
+        markeredgecolor="white", markeredgewidth=2)
+ax.annotate(f"Professional landlords (2+ homes):\n"
+            f"{px:.0f}% of hosts hold {py:.0f}% of entire homes",
+            xy=(px, py), xytext=(3, 85), fontsize=9, color="#333333",
+            arrowprops=dict(arrowstyle="-", color="#666666", linewidth=1))
+
+# Axes and styling: light grid, no top/right borders
+ax.set_xlabel("Hosts, largest first (cumulative %)")
+ax.set_ylabel("Entire homes held (cumulative %)")
+ax.set_xlim(0, 100)
+ax.set_ylim(0, 100)
+ax.grid(color="#e6e6e6", linewidth=0.8)
+ax.spines[["top", "right"]].set_visible(False)
+plt.tight_layout()
+plt.show()
+```
 <!--
 NOTE FOR WRITERS (not rendered in the PDF) – Q2 table
 
@@ -257,6 +301,9 @@ Key findings:
   but concentration holds: even at 10+, 2% of hosts hold a quarter of entire homes.
 - Counting all room types nearly doubles the headcount at 2+ but barely matters
   at 10+, so the extra hosts are mostly people letting rooms in their own home.
+
+- Figure (fig-q2-concentration): the curve kinks at 2+ homes – a small group
+  holds many homes, while 85% of hosts have just one. Supports our threshold.
 
 Limitations: one host_id is not one person (multiple accounts → undercount;
 management companies → overcount).
