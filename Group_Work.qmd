@@ -182,8 +182,11 @@ Draft answer due Week 7.
 
 Draft answer due Week 8.
 
+:::
+
 ```{python}
-#| label: q2-professional-landlords
+#| label: tbl-q2
+#| tbl-cap: "Professional landlords under different definitions"
 #| echo: false
 
 # Q2: How many professional landlords are there?
@@ -211,7 +214,26 @@ for scope, data in [("Entire homes", entire), ("All types", listings)]:
         })
 
 q2_table = pd.DataFrame(rows)
-q2_table
+
+# Present the table for a non-technical reader
+from IPython.display import Markdown
+
+pretty = q2_table.rename(columns={
+    "scope": "Listings counted",
+    "threshold": "Min. listings",
+    "landlords": "Landlords",
+    "pct_hosts": "% of hosts",
+    "listings": "Listings held",
+    "pct_listings": "% of listings",
+})
+pretty["Landlords"] = pretty["Landlords"].map("{:,}".format)
+pretty["Listings held"] = pretty["Listings held"].map("{:,}".format)
+
+header = "| " + " | ".join(pretty.columns) + " |"
+divider = "|" + "|".join(["---"] * len(pretty.columns)) + "|"
+body = ["| " + " | ".join(str(v) for v in row) + " |"
+        for row in pretty.itertuples(index=False)]
+Markdown("\n".join([header, divider] + body))
 ```
 
 <!--
@@ -240,7 +262,6 @@ Limitations: one host_id is not one person (multiple accounts → undercount;
 management companies → overcount).
 -->
 
-:::
  
 ### 3. How many properties would be affected by the opposition's proposal?
 
