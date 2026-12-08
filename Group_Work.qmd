@@ -312,11 +312,185 @@ management companies → overcount).
  
 ### 3. How many properties would be affected by the opposition's proposal?
 
-::: {.duedate}
+```{python}
+#| label: q3-affected-listings
+#| echo: false
 
-Draft answer due Week 9.
+# Identify professional landlords using the Q2 definition
+host_counts = entire.groupby("host_id").size()
+professional_hosts = host_counts[host_counts >= 2].index
 
-:::
+# Identify affected entire-home listings
+affected = entire[
+    entire["host_id"].isin(professional_hosts)
+].copy()
+
+affected_count = len(affected)
+entire_share = affected_count / len(entire) * 100
+overall_share = affected_count / len(listings) * 100
+```
+```{python}
+#| label: q3-spatial-analysis
+#| echo: false
+
+import geopandas as gpd
+import matplotlib.pyplot as plt
+
+# Load London borough boundaries
+borough_url = "https://orca.casa.ucl.ac.uk/~jreades/data/London-neighbourhoods.geojson"
+boroughs = gpd.read_file(borough_url)
+
+# Convert listing coordinates into spatial points
+entire_gdf = gpd.GeoDataFrame(
+    entire,
+    geometry=gpd.points_from_xy(
+        entire["longitude"],
+        entire["latitude"]
+    ),
+    crs="EPSG:4326"
+)
+
+# Assign listings to boroughs
+entire_joined = gpd.sjoin(
+    entire_gdf,
+    boroughs[["neighbourhood", "geometry"]],
+    how="left",
+    predicate="within"
+)
+
+# Identify affected listings
+entire_joined["affected"] = entire_joined["host_id"].isin(
+    professional_hosts
+)
+
+# Calculate borough-level statistics
+borough_stats = entire_joined.groupby("neighbourhood").agg(
+    total_listings=("id", "count"),
+    affected_listings=("affected", "sum")
+)
+
+borough_stats["affected_pct"] = (
+    borough_stats["affected_listings"] /
+    borough_stats["total_listings"] * 100
+)
+
+# Merge statistics with borough boundaries
+borough_map = boroughs.merge(
+    borough_stats,
+    left_on="neighbourhood",
+    right_index=True,
+    how="left"
+)
+```
+```{python}
+#| label: fig-q3-policy-impact
+#| echo: false
+#| fig-cap: "Estimated spatial impact of the proposed policy across London."
+
+from mpl_toolkits.axes_grid1.anchored_artists import AnchoredSizeBar
+
+# Classify affected listing counts
+borough_map["count_group"] = pd.cut(
+    borough_map["affected_listings"],
+    bins=[0, 250, 500, 1000, 2000, 5000],
+    include_lowest=True,
+    labels=["0–250", "251–500", "501–1,000",
+            "1,001–2,000", "2,001–5,000"]
+)
+
+# Classify affected listing percentages
+borough_map["pct_group"] = pd.cut(
+    borough_map["affected_pct"],
+    bins=[0, 20, 40, 50, 60, 80, 100],
+    include_lowest=True,
+    labels=["0–20%", ">20–40%", ">40–50%",
+            ">50–60%", ">60–80%", ">80–100%"]
+)
+
+# Project boundaries to British National Grid
+map_bng = borough_map.to_crs(epsg=27700)
+
+# Create two choropleth maps
+fig, axes = plt.subplots(1, 2, figsize=(11, 5.8))
+
+fig.suptitle(
+    "Estimated impact of the proposed policy",
+    fontsize=15,
+    fontweight="bold",
+    y=0.96
+)
+
+map_settings = [
+    ("count_group", "YlOrRd", "A. Number of affected listings"),
+    ("pct_group", "Blues", "B. Share of affected entire-home listings")
+]
+
+for ax, (column, cmap, title) in zip(axes, map_settings):
+
+    map_bng.plot(
+        column=column,
+        categorical=True,
+        cmap=cmap,
+        edgecolor="#777777",
+        linewidth=0.5,
+        legend=True,
+        legend_kwds={
+            "loc": "upper center",
+            "bbox_to_anchor": (0.5, -0.03),
+            "ncol": 2,
+            "frameon": False,
+            "fontsize": 9
+        },
+        ax=ax
+    )
+
+    ax.set_title(title, fontsize=11)
+    ax.set_axis_off()
+
+    # Add scale bar
+    ax.add_artist(
+        AnchoredSizeBar(
+            ax.transData, 10000, "10 km",
+            "lower left",
+            pad=0.3,
+            color="#333333",
+            frameon=False,
+            size_vertical=200
+        )
+    )
+
+# Add data source
+fig.text(
+    0.5, 0.03,
+    "Data: Inside Airbnb (17 September 2026); London neighbourhood boundaries, UCL CASA.",
+    ha="center",
+    fontsize=9
+)
+
+fig.subplots_adjust(top=0.86, bottom=0.20, wspace=0.08)
+
+plt.show()
+```
+```{python}
+#| label: q3-summary
+#| echo: false
+#| output: asis
+# Calculate spatial concentration
+top3 = borough_stats.nlargest(3, "affected_listings")
+top3_share = top3["affected_listings"].sum() / len(affected) * 100
+
+# Calculate broader policy coverage
+scenario_b = listings[
+    listings["host_id"].isin(professional_hosts)
+]["id"].nunique()
+print(f"""
+- **Affected entire-home listings:** {affected_count:,}
+- **Share of entire-home listings:** {entire_share:.1f}%
+- **Share of all Airbnb listings:** {overall_share:.1f}%
+- **Share concentrated in the top three boroughs:** {top3_share:.1f}%
+- **Affected listings under broader policy coverage:** {scenario_b:,}
+""")
+```
  
 ### 4. What are the likely pros and cons of the opposition's proposal (for the Mayor, for residents, and for the city)?
 
