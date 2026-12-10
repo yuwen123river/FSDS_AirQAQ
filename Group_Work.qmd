@@ -462,12 +462,6 @@ print(f"""
 # Definition: a host with 2+ entire-home listings.
 # Sensitivity test: thresholds 2/3/5/10, entire homes vs all room types.
 
-import pandas as pd
-
-url = 'https://orca.casa.ucl.ac.uk/~jreades/data/20260917-London-listings.parquet'
-listings = pd.read_parquet(url)
-entire = listings[listings["room_type"] == "Entire home/apt"]
-
 rows = []
 for scope, data in [("Entire homes", entire), ("All types", listings)]:
     counts = data.groupby("host_id").size()  # listings per host
@@ -485,7 +479,6 @@ for scope, data in [("Entire homes", entire), ("All types", listings)]:
 q2_table = pd.DataFrame(rows)
 
 # Present the table for a non-technical reader
-from IPython.display import Markdown
 
 pretty = q2_table.rename(columns={
     "scope": "Listings counted",
@@ -504,15 +497,16 @@ body = ["| " + " | ".join(str(v) for v in row) + " |"
         for row in pretty.itertuples(index=False)]
 Markdown("\n".join([header, divider] + body))
 ```
+
+
 ```{python}
 #| label: fig-q2-concentration
 #| fig-cap: "Concentration of entire-home listings among hosts. Hosts are ranked from largest to smallest; the dashed line shows an equal share. Source: Inside Airbnb (17 September 2026)."
 #| echo: false
 
 # Q2 figure: how concentrated are entire-home listings among hosts?
-# Uses `entire` (entire-home listings) from the Q2 table chunk above.
-import numpy as np
-import matplotlib.pyplot as plt
+
+# Uses `entire` (entire-home listings) from the shared `data` chunk.
 
 # Entire homes per host, sorted from largest to smallest host
 counts = (entire.groupby("host_id").size()
