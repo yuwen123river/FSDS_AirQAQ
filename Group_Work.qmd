@@ -168,21 +168,290 @@ You will need to address the following five questions as part of your briefing, 
 
 :::
 
+```{python}
+#| label: imports
+
+import pandas as pd
+import geopandas as gpd
+import numpy as np
+import matplotlib.pyplot as plt
+
+from IPython.display import Markdown
+from mpl_toolkits.axes_grid1.anchored_artists import AnchoredSizeBar
+```
+
+```{python}
+#| label: data
+
+# Load Airbnb listings
+url = "https://orca.casa.ucl.ac.uk/~jreades/data/20260917-London-listings.parquet"
+listings = pd.read_parquet(url)
+
+# Select entire-home listings
+entire = listings[listings["room_type"] == "Entire home/apt"].copy()
+```
+
+```{python}
+#| label: spatial
+
+# Load London borough boundaries
+borough_url = "https://orca.casa.ucl.ac.uk/~jreades/data/London-neighbourhoods.geojson"
+boroughs = gpd.read_file(borough_url)
+
+# Convert listings into spatial points
+listings_gdf = gpd.GeoDataFrame(
+    listings,
+    geometry=gpd.points_from_xy(
+        listings["longitude"],
+        listings["latitude"]
+    ),
+    crs="EPSG:4326"
+)
+
+# Assign listings to boroughs
+listings_joined = gpd.sjoin(
+    listings_gdf,
+    boroughs[["neighbourhood", "geometry"]],
+    how="left",
+    predicate="within"
+)
+```
+
+```{python}
+#| label: checks
+#| include: false
+
+# Check missing values
+columns = ["id", "host_id", "room_type", "latitude", "longitude"]
+print(listings[columns].isna().sum())
+
+# Check duplicate listings
+print("Duplicate listings:", listings["id"].duplicated().sum())
+
+# Check spatial join results
+print("Total listings:", len(listings_joined))
+print("Unmatched listings:", listings_joined["neighbourhood"].isna().sum())
+print("Duplicate listing IDs:", listings_joined["id"].duplicated().sum())
+```
+
 ### 1. Is Airbnb 'out of control' in London?
 
-::: {.duedate}
+```{python}
+#| label: q1-rooms
 
-Draft answer due Week 7.
+# Calculate the number and percentage of each room type
+room_stats = listings["room_type"].value_counts().to_frame("Count")
 
-:::
+room_stats["Percentage (%)"] = (
+    room_stats["Count"] / len(listings) * 100
+)
+```
+
+```{python}
+#| label: q1-stats
+
+# Identify entire-home listings
+listings_joined["is_entire"] = (
+    listings_joined["room_type"] == "Entire home/apt"
+)
+
+# Calculate borough-level statistics
+q1_borough_stats = listings_joined.groupby("neighbourhood").agg(
+    total_listings=("id", "count"),
+    entire_listings=("is_entire", "sum")
+)
+
+# Calculate the share of entire-home listings
+q1_borough_stats["entire_pct"] = (
+    q1_borough_stats["entire_listings"] /
+    q1_borough_stats["total_listings"] * 100
+)
+
+# Identify the five boroughs with the most listings
+q1_top5 = q1_borough_stats.nlargest(5, "total_listings")
+
+# Calculate their combined share
+q1_top5_share = q1_top5["total_listings"].sum() / len(listings) * 100
+```
+
+```{python}
+#| label: q1-housing
+
+# Load Council Tax property stock data
+housing_url = "https://assets.publishing.service.gov.uk/media/6aa92763f1f8d2a39605f7f7/2026_CT_SoP_Supplementary_Table.ods"
+
+housing = pd.read_excel(
+    housing_url,
+    sheet_name="CTSOP1_0_SUP",
+    engine="odf",
+    header=4
+)
+
+# Select relevant columns
+housing = housing[[
+    "ONS area code [note 3]",
+    "ONS area name",
+    "All properties"
+]].copy()
+
+# Rename columns
+housing.columns = [
+    "area_code",
+    "neighbourhood",
+    "housing_stock"
+]
+
+# Select London local authorities
+housing_london = housing[
+    housing["area_code"].str.startswith("E09", na=False)
+].copy()
+```
+
+```{python}
+#| label: q1-rates
+
+# Merge Airbnb statistics with housing stock data
+q1_stats = q1_borough_stats.merge(
+    housing_london,
+    left_index=True,
+    right_on="neighbourhood",
+    how="left",
+    validate="one_to_one"
+)
+
+# Calculate entire-home listings per 1,000 properties
+q1_stats["housing_stock"] = pd.to_numeric(q1_stats["housing_stock"])
+
+q1_stats["airbnb_per_1000"] = (
+    q1_stats["entire_listings"] /
+    q1_stats["housing_stock"] * 1000
+)
+
+# Calculate the London-wide rate
+london_housing = q1_stats["housing_stock"].sum()
+
+london_rate = (
+    q1_stats["entire_listings"].sum() /
+    london_housing * 1000
+)
+```
+
+```{python}
+#| label: q1-map
+
+# Merge borough boundaries with Airbnb statistics
+q1_map = boroughs.merge(
+    q1_stats,
+    on="neighbourhood",
+    how="left"
+)
+
+# Convert to British National Grid
+q1_map = q1_map.to_crs(epsg=27700)
+
+# Classify total Airbnb listing counts
+q1_map["count_group"] = pd.cut(
+    q1_map["total_listings"],
+    bins=[0, 500, 1000, 2500, 5000, 8000],
+    include_lowest=True,
+    labels=["0–500", "501–1,000", "1,001–2,500",
+            "2,501–5,000", "5,001–8,000"]
+)
+
+# Classify entire-home listings per 1,000 properties
+q1_map["rate_group"] = pd.cut(
+    q1_map["airbnb_per_1000"],
+    bins=[0, 5, 10, 20, 30, 50],
+    include_lowest=True,
+    labels=["0–5", ">5–10", ">10–20",
+            ">20–30", ">30–50"]
+)
+```
+
+```{python}
+#| label: fig-q1
+#| fig-cap: "Total Airbnb listings (A) and entire-home listings per 1,000 Council Tax-registered properties (B) by London borough."
+
+# Create two maps
+fig, axes = plt.subplots(1, 2, figsize=(11, 5.8))
+
+fig.suptitle(
+    "Scale and spatial distribution of Airbnb in London",
+    fontsize=15,
+    fontweight="bold",
+    y=0.96
+)
+
+# Set map configurations
+map_settings = [
+    ("count_group", "YlOrRd", "A. Total Airbnb listings"),
+    ("rate_group", "Blues", "B. Entire-home listings per 1,000 properties")
+]
+
+# Draw both maps
+for ax, (column, cmap, title) in zip(axes, map_settings):
+
+    q1_map.plot(
+        column=column,
+        categorical=True,
+        cmap=cmap,
+        edgecolor="#777777",
+        linewidth=0.5,
+        legend=True,
+        legend_kwds={
+            "loc": "upper center",
+            "bbox_to_anchor": (0.5, -0.03),
+            "ncol": 2,
+            "frameon": False,
+            "fontsize": 9
+        },
+        ax=ax
+    )
+
+    ax.set_title(title, fontsize=11)
+    ax.set_axis_off()
+
+    # Add a 10 km scale bar
+    ax.add_artist(
+        AnchoredSizeBar(
+            ax.transData, 10000, "10 km",
+            "lower left",
+            pad=0.3,
+            color="#333333",
+            frameon=False,
+            size_vertical=200
+        )
+    )
+
+# Add data sources
+fig.text(
+    0.5, 0.03,
+    "Sources: Inside Airbnb (17 September 2026); London boundaries, UCL CASA;\n"
+    "Council Tax property stock (8 September 2026), UK Government.",
+    ha="center",
+    fontsize=9
+)
+
+fig.subplots_adjust(top=0.86, bottom=0.20, wspace=0.08)
+
+plt.show()
+```
+
+```{python}
+#| label: q1-summary
+#| output: asis
+
+print(f"""
+- **Total Airbnb listings:** {len(listings):,}
+- **Entire-home listings:** {len(entire):,}
+- **Share of entire-home listings:** {len(entire) / len(listings) * 100:.1f}%
+- **Share of listings in the top five boroughs:** {q1_top5_share:.1f}%
+- **Total Council Tax-registered properties:** {london_housing:,}
+- **Entire-home listings per 1,000 registered properties:** {london_rate:.2f}
+""")
+```
  
 ### 2. How many professional landlords are there?
-
-::: {.duedate}
-
-Draft answer due Week 8.
-
-:::
 
 ```{python}
 #| label: tbl-q2
@@ -313,10 +582,9 @@ management companies → overcount).
 ### 3. How many properties would be affected by the opposition's proposal?
 
 ```{python}
-#| label: q3-affected-listings
-#| echo: false
+#| label: q3-listings
 
-# Identify professional landlords using the Q2 definition
+# Identify professional landlords
 host_counts = entire.groupby("host_id").size()
 professional_hosts = host_counts[host_counts >= 2].index
 
@@ -329,34 +597,14 @@ affected_count = len(affected)
 entire_share = affected_count / len(entire) * 100
 overall_share = affected_count / len(listings) * 100
 ```
+
 ```{python}
-#| label: q3-spatial-analysis
-#| echo: false
+#| label: q3-spatial
 
-import geopandas as gpd
-import matplotlib.pyplot as plt
-
-# Load London borough boundaries
-borough_url = "https://orca.casa.ucl.ac.uk/~jreades/data/London-neighbourhoods.geojson"
-boroughs = gpd.read_file(borough_url)
-
-# Convert listing coordinates into spatial points
-entire_gdf = gpd.GeoDataFrame(
-    entire,
-    geometry=gpd.points_from_xy(
-        entire["longitude"],
-        entire["latitude"]
-    ),
-    crs="EPSG:4326"
-)
-
-# Assign listings to boroughs
-entire_joined = gpd.sjoin(
-    entire_gdf,
-    boroughs[["neighbourhood", "geometry"]],
-    how="left",
-    predicate="within"
-)
+# Select entire-home listings
+entire_joined = listings_joined[
+    listings_joined["is_entire"]
+].copy()
 
 # Identify affected listings
 entire_joined["affected"] = entire_joined["host_id"].isin(
@@ -369,6 +617,7 @@ borough_stats = entire_joined.groupby("neighbourhood").agg(
     affected_listings=("affected", "sum")
 )
 
+# Calculate the percentage of affected listings
 borough_stats["affected_pct"] = (
     borough_stats["affected_listings"] /
     borough_stats["total_listings"] * 100
@@ -382,12 +631,10 @@ borough_map = boroughs.merge(
     how="left"
 )
 ```
-```{python}
-#| label: fig-q3-policy-impact
-#| echo: false
-#| fig-cap: "Estimated spatial impact of the proposed policy across London."
 
-from mpl_toolkits.axes_grid1.anchored_artists import AnchoredSizeBar
+```{python}
+#| label: fig-q3
+#| fig-cap: "Number (A) and percentage (B) of entire-home listings affected by the proposed policy in each London borough, using a threshold of two or more entire-home listings per host."
 
 # Classify affected listing counts
 borough_map["count_group"] = pd.cut(
@@ -407,10 +654,10 @@ borough_map["pct_group"] = pd.cut(
             ">50–60%", ">60–80%", ">80–100%"]
 )
 
-# Project boundaries to British National Grid
+# Convert to British National Grid
 map_bng = borough_map.to_crs(epsg=27700)
 
-# Create two choropleth maps
+# Create two maps
 fig, axes = plt.subplots(1, 2, figsize=(11, 5.8))
 
 fig.suptitle(
@@ -420,11 +667,13 @@ fig.suptitle(
     y=0.96
 )
 
+# Set map configurations
 map_settings = [
     ("count_group", "YlOrRd", "A. Number of affected listings"),
     ("pct_group", "Blues", "B. Share of affected entire-home listings")
 ]
 
+# Draw both maps
 for ax, (column, cmap, title) in zip(axes, map_settings):
 
     map_bng.plot(
@@ -447,7 +696,7 @@ for ax, (column, cmap, title) in zip(axes, map_settings):
     ax.set_title(title, fontsize=11)
     ax.set_axis_off()
 
-    # Add scale bar
+    # Add a 10 km scale bar
     ax.add_artist(
         AnchoredSizeBar(
             ax.transData, 10000, "10 km",
@@ -459,10 +708,10 @@ for ax, (column, cmap, title) in zip(axes, map_settings):
         )
     )
 
-# Add data source
+# Add data sources
 fig.text(
     0.5, 0.03,
-    "Data: Inside Airbnb (17 September 2026); London neighbourhood boundaries, UCL CASA.",
+    "Sources: Inside Airbnb (17 September 2026); London boundaries, UCL CASA.",
     ha="center",
     fontsize=9
 )
@@ -471,24 +720,80 @@ fig.subplots_adjust(top=0.86, bottom=0.20, wspace=0.08)
 
 plt.show()
 ```
-```{python}
-#| label: q3-summary
-#| echo: false
-#| output: asis
-# Calculate spatial concentration
-top3 = borough_stats.nlargest(3, "affected_listings")
-top3_share = top3["affected_listings"].sum() / len(affected) * 100
 
-# Calculate broader policy coverage
+```{python}
+#| label: tbl-q3-scenarios
+#| tbl-cap: "Estimated policy coverage under two scenarios."
+
+# Scenario A: Entire-home listings only
+scenario_a = len(affected)
+
+# Scenario B: All listings managed by professional landlords
 scenario_b = listings[
     listings["host_id"].isin(professional_hosts)
 ]["id"].nunique()
+
+# Compare policy coverage
+policy_scenarios = pd.DataFrame({
+    "Scenario": ["Entire homes only", "All listing types"],
+    "Affected listings": [scenario_a, scenario_b]
+})
+
+policy_scenarios["Share of all listings (%)"] = (
+    policy_scenarios["Affected listings"] / len(listings) * 100
+)
+Markdown(policy_scenarios.round(1).to_markdown(index=False))
+```
+
+```{python}
+#| label: tbl-q3-sensitivity
+#| tbl-cap: "Spatial concentration of affected listings under different professional landlord thresholds."
+
+# Test spatial concentration under different thresholds
+results = []
+
+for threshold in [2, 3, 5, 10]:
+
+    hosts = host_counts[host_counts >= threshold].index
+
+    selected = entire_joined[
+        entire_joined["host_id"].isin(hosts)
+    ]
+
+    top_boroughs = (
+        selected.groupby("neighbourhood")
+        .size()
+        .nlargest(3)
+    )
+
+    results.append({
+        "Threshold": threshold,
+        "Affected listings": len(selected),
+        "Top 3 boroughs": ", ".join(top_boroughs.index),
+        "Top 3 share (%)": top_boroughs.sum() / len(selected) * 100
+    })
+
+spatial_sensitivity = pd.DataFrame(results)
+Markdown(spatial_sensitivity.round(1).to_markdown(index=False))
+```
+
+```{python}
+#| label: q3-summary
+#| output: asis
+
+# Calculate spatial concentration
+top3 = borough_stats.nlargest(3, "affected_listings")
+top3_share = top3["affected_listings"].sum() / affected_count * 100
+
+# Summarise the main results
 print(f"""
+- **Professional landlords:** {len(professional_hosts):,}
 - **Affected entire-home listings:** {affected_count:,}
 - **Share of entire-home listings:** {entire_share:.1f}%
 - **Share of all Airbnb listings:** {overall_share:.1f}%
 - **Share concentrated in the top three boroughs:** {top3_share:.1f}%
 - **Affected listings under broader policy coverage:** {scenario_b:,}
+- **Share of all listings under broader policy coverage:** {scenario_b / len(listings) * 100:.1f}%
 """)
 ```
  
