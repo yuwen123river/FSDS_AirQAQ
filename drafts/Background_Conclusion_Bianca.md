@@ -1,0 +1,3 @@
+## Background
+
+Under the Deregulation Act 2015, entire-home short-term lets in London do not require planning permission for up to 90 nights a year [@dereg2015], though this rule is hard to enforce [@ferrerisanyal2018]. Amid an upcoming election, a political opponent claimed that Airbnb is 'out of control' and proposed mandatory registration and higher Council Tax for professional hosts. Meanwhile, it emerged that the Mayor's social mobility adviser owns three properties and lists two on Airbnb, including a council home. Using Inside Airbnb [@insideairbnb] data, this briefing evaluates the scale of short-term letting, assesses the opponent's proposal, and advises the Mayor on how to respond.
