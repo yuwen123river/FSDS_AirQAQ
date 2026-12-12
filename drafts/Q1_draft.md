@@ -10,4 +10,5 @@ HM Revenue & Customs (2026) Council Tax: stock of properties, 2026. Available at
 
 Shabrina, Z., Arcaute, E. and Batty, M. (2019) 'Airbnb's disruption of the housing structure in London', arXiv preprint arXiv:1903.11205. Available at: https://arxiv.org/abs/1903.11205.
 
+(546 words)
 
