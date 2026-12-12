@@ -6,4 +6,8 @@ Map B in Figure 1 shows the number of entire-home listings for every 1,000 homes
 
 Shabrina, Arcaute and Batty (2019) used 2018 data and found that Airbnb listings were about 1.4% of all homes across London but reached 18 to 21% in some small neighbourhoods in Hackney, Tower Hamlets and Westminster. This pattern is like the findings in this brief. However, they counted all listings, including private rooms, and used much smaller areas than boroughs, so their figures cannot be compared directly with ours. Regarding Airbnb being "out of control", it could be said that in some places it is. In Westminster, roughly 1 in 20 homes is listed as an entire home on Airbnb, and the top five boroughs hold almost 40% of all listings. However, across London as a whole, only about 1 in 85 homes is listed and most boroughs are quite low. It must also be mentioned that the rate per 1,000 homes is not the number of homes lost from long-term renting, because some listings are only let occasionally.  (504 words)
 
+HM Revenue & Customs (2026) Council Tax: stock of properties, 2026. Available at: https://www.gov.uk/government/statistics/council-tax-stock-of-properties-2026 (Accessed: 12 December 2026).
+
+Shabrina, Z., Arcaute, E. and Batty, M. (2019) 'Airbnb's disruption of the housing structure in London', arXiv preprint arXiv:1903.11205. Available at: https://arxiv.org/abs/1903.11205.
+
 
