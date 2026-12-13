@@ -790,6 +790,17 @@ print(f"""
 - **Share of all listings under broader policy coverage:** {scenario_b / len(listings) * 100:.1f}%
 """)
 ```
+
+```{python}
+#| label: q4-private-renting
+#| include: false
+
+# Affected listings as a share of London's private renting households.
+# Used inline in Q4, Q5 and the conclusion.
+# Source: GLA (2023) – 1,025,533 private renting households in London.
+private_renting_households = 1_025_533
+pct_private_rent = f"{affected_count / private_renting_households * 100:.1f}"
+```
  
 ### 4. What are the likely pros and cons of the opposition's proposal (for the Mayor, for residents, and for the city)?
 
