@@ -61,112 +61,11 @@ Are there any areas on which you would appreciate more detailed feedback if we'r
 
 {{< pagebreak >}}
 
-**Remove this page (up to the next `pagebreak`) prior to submission!**
 
-# Code Examples
+## Background
 
-This page has example code to show you can include outputs while hiding code in Quarto, as well as some tools for interpolating data in the text. 
+Under the Deregulation Act 2015, entire-home short-term lets in London do not require planning permission for up to 90 nights a year [@dereg2015], though this rule is hard to enforce [@ferrerisanyal2018]. Amid an upcoming election, a political opponent claimed that Airbnb is 'out of control' and proposed mandatory registration and higher Council Tax for professional landlords. Meanwhile, it emerged that the Mayor's social mobility adviser owns three properties and lists two on Airbnb, including a council home. Using Inside Airbnb [@insideairbnb] data, this briefing evaluates the scale of short-term letting, assesses the opponent's proposal, and advises the Mayor on how to respond.
 
-See the raw file for examples of how to hide computational output as there is code hidden here.
-
-```{python}
-#| echo: True 
-#| label: importing
-# This code will be shown, 
-# but the next block will not
-import os
-import pandas as pd
-```
-
-```{python}
-#| label: file-location-parquet
-ymd  = '20260917'
-city = 'London'
-host = 'https://orca.casa.ucl.ac.uk'
-url  = f'{host}/~jreades/data/{ymd}-{city}-listings.parquet'
-file = f'{ymd}-{city}-listings.parquet'
-```
-
-```{python}
-#| echo: true
-#| label: downloading
-#| warning: true
-#| error: true
-# This code is not shown because echo was
-# set to False in the header. You should
-# think carefully about whether you want
-# or need to show any code to the reader
-# in the PDf.
-if os.path.exists(file):
-  try:
-    df = pd.read_parquet(file)
-  except:
-    print(f"Unable to read parquet '{url}'")
-else: 
-  try:
-    df = pd.read_parquet(url)
-    df.to_parquet(file)
-  except:
-    print(f"Unable to download parquet '{url}")
-```
-
-An inline citation example: As discussed on @insideairbnb, there are many...
-
-A parenthetical citation example: There are many ways to research Airbnb [see, for example, @insideairbnb]... 
-
-```{python}
-#| output: asis
-#| label: writing-text
-# This is one way to write dynamic text. 'As is' means
-# it will interpret the result as regular Quarto markdown 
-# so the below `print` statement becomes plain text with
-# the size of the dataframe interpolated into the string.
-# When Quarto is done running the Python code what's left
-# is plain-text and that is then treated as a paragraph
-# like it would be if you'd written it in Quarto.
-print(f"One of way to embed output in the text looks like this: after cleaning, we were left with {df.shape[0]:,} rows of data.")
-```
-
-```{python}
-#| label: writing-text-2
-# The other way is to ensure that your variables are *simple* 
-# data types that Quarto can understand. So notice below that
-# we just have a single, inline `{python} with the value of
-# the row directly inserted into the sentence. his should also work, but is sometimes less predictably
-# reliable.
-row_count = f"{df.shape[0]:,}"
-```
-The other way is to interpolate it directly into the sentence like this (`{python} row_count `); however, I've found it less reliable and it really requires you to be careful about data types. So `{python} print(f"{df.shape[0]:,}") ` probably won't work and you'll just see some Python code instead.
-
-And here's a nice little chart straight into the document!
-
-```{python}
-#| label: plotting
-ax = df.host_listings_count.plot.hist(bins=50);
-ax.set_xlim([0,500]);
-```
-
-{{< pagebreak >}}
-
-# Briefing
-
-
-In the midst of an election, a newspaper has broken the story of an advisor on social mobility to the Mayor owning three homes, two of which are let on Airbnb (one of which is still council-owned housing!). The opposition has announced a plan to force all *professional landlords* to register their properties and face higher Council Tax rates claiming that Airbnb is 'out of control' in the capital. 
-
-The Mayor wants to understand the scale of the 'problem' and the likely impacts of the opposition's proposal so that they can either adopt it (and show how responsive they are) or demonstrate how poorly thought-through the opposition's proposal is (and show that they're not ready to govern). 
-
-They have come to you---their crack team of data analysts and policy advisors---for a briefing supported by evidence and visualisations that they can use in their campaign communications. You are working in an information-poor environment, so you will need to make assumptions, justify them clearly, and show how they affect your conclusions. Use data, reasoning, and clear visualisation to build a persuasive and evidence-informed argument.
-
-## What the Mayor wants to know
-
-The Mayor has asked you to answer five key questions.
-
-::: {.callout-important}
-### Flexibility of Format
-
-You will need to address the following five questions as part of your briefing, but you do *not* need to keep the question/answer format in your submission. I would like you to focus on effective communication: it must be clear that you *have* answered these questions in your briefing, but you don't need to keep these headings if they get in the way of your ability to communicate to the target audience.
-
-:::
 
 ```{python}
 #| label: imports
@@ -234,7 +133,9 @@ print("Unmatched listings:", listings_joined["neighbourhood"].isna().sum())
 print("Duplicate listing IDs:", listings_joined["id"].duplicated().sum())
 ```
 
-### 1. Is Airbnb 'out of control' in London?
+## 1. Is Airbnb 'out of control' in London?
+
+Airbnb has become a large force in London's housing market, with Inside Airbnb figures from 17 September 2026 [@insideairbnb] showing 66,809 listings in total. Of these, 45,537 are entire homes (68.2%) and 21,034 are private rooms (31.5%). Shared rooms and hotel rooms make up the tiny remainder. Entire-home listings matter here because the guest gets the whole home, so no resident lives there while it is let. These are the listings that can take housing away from residents.
 
 ```{python}
 #| label: q1-rooms
@@ -437,6 +338,12 @@ fig.subplots_adjust(top=0.86, bottom=0.20, wspace=0.08)
 plt.show()
 ```
 
+Map A in @fig-q1 shows the total number of Airbnb listings in each of London's boroughs. The top five boroughs are Westminster (7,792), Tower Hamlets (4,914), Camden (4,714), Kensington and Chelsea (4,539) and Hackney (4,396), and together they hold 39.4% of all listings. Listings therefore cluster in central and inner east London, and the outer boroughs have far fewer. Six boroughs have under 500 listings each. However, raw counts do not take account of how many homes each borough has, which is why Map B uses a fairer measure.
+
+Map B in @fig-q1 shows the number of entire-home listings for every 1,000 homes registered for Council Tax in each borough, using the UK Government's Council Tax stock of properties data for 2026 [@hmrc2026ctsop]. In London overall, there are about 12 entire-home listings per 1,000 homes, which is roughly 1 in 85. The highest boroughs are Westminster, with about 49 per 1,000 (roughly 1 in 20), the City of London, with about 47 per 1,000, and Kensington and Chelsea, with about 45 per 1,000. All three are around four times the London average. Most of London is low, with 22 of the 33 boroughs having fewer than 10 per 1,000. However, the City of London has very few homes, only about 8,000, so a fairly small number of listings (381) produces a high rate. Ultimately, Airbnb accounts for a small share of homes across London, but in a few central boroughs this share is several times higher.
+
+@shabrina2019 used 2018 data and found that Airbnb listings were about 1.4% of all homes across London, but reached 18 to 21% in some small neighbourhoods in Hackney, Tower Hamlets and Westminster. This pattern is similar to the findings in this brief. However, they counted all listings, including private rooms, and used much smaller areas than boroughs, so their figures cannot be compared directly with ours. Regarding Airbnb being "out of control", it could be said that in some places it is. In Westminster, roughly 1 in 20 homes is listed as an entire home on Airbnb, and the top five boroughs hold almost 40% of all listings. However, across London as a whole, only about 1 in 85 homes is listed and most boroughs are quite low. The rate per 1,000 homes is also not the number of homes lost from long-term renting, because some listings are only let occasionally.
+
 ```{python}
 #| label: q1-summary
 #| output: asis
@@ -451,7 +358,9 @@ print(f"""
 """)
 ```
  
-### 2. How many professional landlords are there?
+## 2. How many professional landlords are there?
+
+@coxslee2016 describe hosts with more than one entire-home listing as "commercial hosts", separate from "single-lister hosts", who have only one listing. In this case, a host with 2 or more entire homes meets the definition of a "professional landlord". @ferrerisanyal2018 also say that in London in 2015 to 2016, 41% of listings came from multi-listing hosts, which could indicate commercial activity. Our data does not show income or employment, so the numbers of hosts and homes are the only counts available. @tbl-q2 shows 4,036 hosts with 2 or more entire-home listings, which is 15.4% of hosts with an entire home, and they hold 51.4% of all entire homes. The concentration curve (@fig-q2-concentration) shows that roughly 15% of hosts hold 51% of entire homes and about 85% of hosts have just one entire home. The curve bends sharply at 2 homes, which supports the 2+ threshold. The curve bowing away from the dashed "equal share" line shows that homes are concentrated among fewer hosts, suggesting that a small group of professional landlords holds a large share of London's entire homes. Setting the threshold at 2 homes is a low bar, which is why hosts with 10 or more homes are also shown. There are 522 hosts with 10 or more entire-home listings holding 26.5% of all entire homes. There are 7,842 hosts with 2 or more listings of any type, including private rooms. This could be because hosts may let multiple private rooms in a house individually, which significantly increases the number of listings they have. At 10 or more listings, the gap almost disappears (522 vs 681 hosts). This could show that the extra hosts at 2+ are mostly small hosts, not full-time professionals. Entire-home counts may therefore be a better measure of professional landlords. However, @coxslee2016 found that Airbnb had removed 1,438 whole-home listings from multi-listing hosts in New York just before its own data snapshot, which they believed was a deliberate attempt to cover up the true scale of multi-listing hosts. Our data is also a single snapshot, taken on 17 September 2026, although not Airbnb's own, so our count could also be too low. In addition, professional landlords may have multiple accounts, which could lead to an undercount, while management accounts holding listings for several landlords could lead to an overcount.
 
 ```{python}
 #| label: tbl-q2
@@ -573,7 +482,9 @@ management companies → overcount).
 -->
 
  
-### 3. How many properties would be affected by the opposition's proposal?
+## 3. How many properties would be affected by the opposition's proposal?
+
+The question of how many properties would be affected by the opposition's proposal links to the earlier discussion of how professional landlords are defined in this brief, as commercial hosts with 2 or more entire homes. @tbl-q2 and @tbl-q3-scenarios show that 23,385 entire homes are held by the 4,036 professional landlords, accounting for 51.4% of entire homes and 35.0% of all London listings. @tbl-q3-scenarios also shows that this rises to 25,750 listings if the rule also covered those landlords' private rooms, which would be 38.5% of all listings. The answer is therefore a range from 23,385 to 25,750 listings.
 
 ```{python}
 #| label: q3-listings
@@ -715,6 +626,9 @@ fig.subplots_adjust(top=0.86, bottom=0.20, wspace=0.08)
 plt.show()
 ```
 
+Map A in @fig-q3 shows the number of affected homes in each borough. The most affected homes are in Westminster (4,872), Kensington and Chelsea (2,853) and Camden (2,127), and together these three boroughs hold 42.1% of all affected homes. Map B shows the share of each borough's entire homes that would be affected. The boroughs with the highest number of affected homes are also among those with the highest shares, including Westminster (76%), Kensington and Chelsea (71%) and Camden (64%). This shows that the impact of the opposition's proposal would fall mainly on central London, not evenly across the city.
+
+
 ```{python}
 #| label: tbl-q3-scenarios
 #| tbl-cap: "Estimated policy coverage under two scenarios."
@@ -771,6 +685,9 @@ spatial_sensitivity = pd.DataFrame(results)
 Markdown(spatial_sensitivity.round(1).to_markdown(index=False))
 ```
 
+@tbl-q3-sensitivity acts as a robustness check, testing whether the main finding still stands if a professional landlord is defined more strictly. It does this by repeating the count with cut-offs of 2, 3, 5 and 10 entire homes. As the definition gets stricter, the number falls from 23,385 affected homes at a cut-off of 2 to 12,075 at 10. However, the same three boroughs (Westminster, Kensington and Chelsea, and Camden) come top every time. Their combined share rises from 42.1% to 50.1%, which shows that the stricter the definition, the more the impact centres on central London. The exact number depends on where the line is drawn, but the finding that central London is hit the hardest holds whichever cut-off is used.
+
+
 ```{python}
 #| label: q3-summary
 #| output: asis
@@ -790,6 +707,9 @@ print(f"""
 - **Share of all listings under broader policy coverage:** {scenario_b / len(listings) * 100:.1f}%
 """)
 ```
+
+It is important to clarify that "affected" only means in scope of the rule. These homes would have to be registered and pay higher Council Tax, but this does not mean that they would return to long-term renting, as landlords might simply pay the tax and carry on short-term letting. In addition, the data in this brief only covers Airbnb. The opposition's proposal is about all professional landlords' properties, so homes let through other platforms or on ordinary long-term tenancies would not be counted. The real number of properties affected would therefore be higher than our figures. Furthermore, host accounts on Airbnb do not always belong to one person, which again skews the real number of homes held by each landlord. Ultimately, the range of 23,385 to 25,750 listings is an estimate of the Airbnb homes within the scope of the rule, not the full effect of the proposed policy.
+
 
 ```{python}
 #| label: q4-private-renting
