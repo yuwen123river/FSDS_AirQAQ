@@ -1,0 +1,1 @@
+I used Claude to help me learn how to use Git/GitHub and Quarto, troubleshoot container rendering errors, determine which charts are best suited for presenting data, debug the layout of figures such as tables and concentration curves, and check the formatting of literature citations and cross-references to figures when integrating QMD.
