@@ -1,3 +1,4 @@
 I used ChatGPT to look up and understand unfamiliar Python syntax and functions, particularly for adding map scale bars (`AnchoredSizeBar`), adjusting figure layouts (`subplots_adjust`), positioning map legends (`bbox_to_anchor`), and reading ODS data files (`engine="odf"`). I then applied these methods according to the needs of my analysis.
 I also used ChatGPT to help identify additional data sources, independently verify their reliability, and decide whether to use them.
 Finally, I used ChatGPT to help troubleshoot issues encountered when rendering the QMD into a PDF.
+ 
