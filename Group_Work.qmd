@@ -749,4 +749,7 @@ Yet the 23,385 affected listings account for only about `{python} pct_private_re
 
 The Mayor should focus on protecting council housing and closing enforcement loopholes, rather than claiming to solve London's wider housing crisis. At the same time, the Mayor should be honest that registration is only a first step and that further housing measures will still be needed. By sticking to what the policy can realistically achieve, the Mayor avoids overpromising, making it harder for opponents to attack.
 
+## Conclusion
+The Mayor should conditionally adopt the proposal, prioritising a mandatory registration scheme before considering tax changes. Our analysis shows that a small share of professional landlords holds around half of all entire-home listings, suggesting the issue is real, yet these homes equal only `{python} pct_private_rent`% of London's privately renting households and cluster in central boroughs, meaning the city-wide impact would be modest. Publicly, the Mayor should frame this as a practical step to protect council housing rather than a cure for the housing crisis. Because Inside Airbnb covers one platform and one account does not equal one person, these figures are estimates rather than exact counts, which further highlights the need for an official register.
+
 ## References
